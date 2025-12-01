@@ -1,0 +1,161 @@
+{
+  "name": "WordPress to Mock EspoCRM",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "wordpress-lead",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "1",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "position": [250, 300],
+      "webhookId": "wordpress-lead"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.email }}",
+              "operation": "regex",
+              "value2": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+            }
+          ]
+        }
+      },
+      "id": "2",
+      "name": "Validate Email",
+      "type": "n8n-nodes-base.if",
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.phone }}",
+              "operation": "regex",
+              "value2": "^[\\d\\s\\-\\+\\(\\)]{10,20}$"
+            }
+          ]
+        }
+      },
+      "id": "3",
+      "name": "Validate Phone",
+      "type": "n8n-nodes-base.if",
+      "position": [650, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const now = new Date();\nconst nameParts = $json.name.split(' ');\n\nreturn {\n  ...$json,\n  firstName: nameParts[0],\n  lastName: nameParts.slice(1).join(' ') || '',\n  source: 'Website',\n  createdAt: now.toISOString(),\n  leadScore: 50,\n  status: 'New'\n};"
+      },
+      "id": "4",
+      "name": "Enrich Data",
+      "type": "n8n-nodes-base.code",
+      "position": [850, 300]
+    },
+    {
+      "parameters": {
+        "authentication": "none",
+        "url": "http://mock_espocrm:3000/leads",
+        "options": {
+          "timeout": 10000
+        },
+        "sendBody": true,
+        "method": "POST",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "firstName",
+              "value": "={{ $json.firstName }}"
+            },
+            {
+              "name": "lastName",
+              "value": "={{ $json.lastName }}"
+            },
+            {
+              "name": "email",
+              "value": "={{ $json.email }}"
+            },
+            {
+              "name": "phone",
+              "value": "={{ $json.phone }}"
+            },
+            {
+              "name": "message",
+              "value": "={{ $json.message || '' }}"
+            },
+            {
+              "name": "source",
+              "value": "={{ $json.source }}"
+            },
+            {
+              "name": "leadScore",
+              "value": "={{ $json.leadScore }}"
+            },
+            {
+              "name": "status",
+              "value": "={{ $json.status }}"
+            },
+            {
+              "name": "createdAt",
+              "value": "={{ $json.createdAt }}"
+            }
+          ]
+        }
+      },
+      "id": "5",
+      "name": "Create Lead in Mock EspoCRM",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [1050, 300]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Email": {
+      "main": [
+        [
+          {
+            "node": "Validate Phone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Phone": {
+      "main": [
+        [
+          {
+            "node": "Enrich Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrich Data": {
+      "main": [
+        [
+          {
+            "node": "Create Lead in Mock EspoCRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

@@ -1,0 +1,48 @@
+# WordPress
+wordpress/wp-content/
+wordpress/wp-config.php
+*.log
+
+# n8n
+n8n/.n8n/
+n8n/workflows/*.json
+n8n/credentials/*.json
+
+# EspoCRM
+espocrm/data/
+espocrm/config.php
+
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Environment
+.env
+*.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Docker
+docker-compose.override.yml
+
+# Database
+*.sql
+*.sqlite
+
+# Logs
+logs/
+*.log

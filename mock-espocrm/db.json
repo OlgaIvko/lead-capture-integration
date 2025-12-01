@@ -1,0 +1,10 @@
+{
+  "leads": [],
+  "users": [
+    {
+      "id": 1,
+      "name": "Manager",
+      "email": "manager@example.com"
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "name": "EspoCRM Lead Status Notification",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "espo-webhook",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "1",
+      "name": "Webhook (EspoCRM)",
+      "type": "n8n-nodes-base.webhook",
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.data.status }}",
+              "operation": "equals",
+              "value2": "Qualified"
+            }
+          ]
+        }
+      },
+      "id": "2",
+      "name": "Check Status",
+      "type": "n8n-nodes-base.if",
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "fromEmail": "noreply@yourcompany.com",
+        "toEmail": "manager@yourcompany.com",
+        "subject": "New Qualified Lead: {{ $json.data.name }}",
+        "text": "Lead '{{ $json.data.name }}' has been qualified.\n\nContact Information:\nEmail: {{ $json.data.email }}\nPhone: {{ $json.data.phone }}\nSource: {{ $json.data.source }}\n\nPlease contact the lead as soon as possible.",
+        "html": "<h3>New Qualified Lead</h3>\n<p>Lead <strong>{{ $json.data.name }}</strong> has been qualified.</p>\n\n<div style='background: #f5f5f5; padding: 15px; border-radius: 5px; margin: 15px 0;'>\n  <p><strong>Contact Information:</strong></p>\n  <ul>\n    <li>Email: {{ $json.data.email }}</li>\n    <li>Phone: {{ $json.data.phone }}</li>\n    <li>Source: {{ $json.data.source }}</li>\n  </ul>\n</div>\n\n<p>Please contact the lead as soon as possible.</p>"
+      },
+      "id": "3",
+      "name": "Send Email Notification",
+      "type": "n8n-nodes-base.emailSend",
+      "position": [650, 300]
+    }
+  ],
+  "connections": {
+    "Webhook (EspoCRM)": {
+      "main": [
+        [
+          {
+            "node": "Check Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Status": {
+      "main": [
+        [
+          {
+            "node": "Send Email Notification",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  }
+}

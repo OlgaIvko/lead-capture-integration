@@ -1,0 +1,169 @@
+{
+  "name": "WordPress Lead to EspoCRM",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "wordpress-lead",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "1",
+      "name": "Webhook (WordPress)",
+      "type": "n8n-nodes-base.webhook",
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.email }}",
+              "operation": "regex",
+              "value2": "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"
+            }
+          ]
+        }
+      },
+      "id": "2",
+      "name": "Validate Email",
+      "type": "n8n-nodes-base.if",
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.phone }}",
+              "operation": "regex",
+              "value2": "^[\\d\\s\\-\\+\\(\\)]{10,20}$"
+            }
+          ]
+        }
+      },
+      "id": "3",
+      "name": "Validate Phone",
+      "type": "n8n-nodes-base.if",
+      "position": [650, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Enrich data with additional information\nconst enrichedData = {\n  ...$json,\n  source: 'Website',\n  received_at: new Date().toISOString(),\n  lead_score: calculateLeadScore($json),\n  name_parts: splitName($json.name)\n};\n\nfunction calculateLeadScore(data) {\n  let score = 10;\n  \n  // Points for filled fields\n  if (data.message && data.message.length > 10) score += 20;\n  if (data.phone) score += 15;\n  \n  // Check email domain\n  const emailDomain = data.email.split('@')[1];\n  const corporateDomains = ['gmail.com', 'yahoo.com', 'outlook.com'];\n  if (!corporateDomains.includes(emailDomain)) score += 25;\n  \n  return score;\n}\n\nfunction splitName(fullName) {\n  const parts = fullName.split(' ');\n  return {\n    first_name: parts[0],\n    last_name: parts.slice(1).join(' ') || ''\n  };\n}\n\nreturn enrichedData;"
+      },
+      "id": "4",
+      "name": "Enrich Data",
+      "type": "n8n-nodes-base.code",
+      "position": [850, 300]
+    },
+    {
+      "parameters": {
+        "resource": "Lead",
+        "operation": "create",
+        "body": {
+          "firstName": "={{ $json.name_parts.first_name }}",
+          "lastName": "={{ $json.name_parts.last_name }}",
+          "emailAddress": "={{ $json.email }}",
+          "phoneNumber": "={{ $json.phone }}",
+          "description": "={{ $json.message || '' }}",
+          "source": "={{ $json.source }}",
+          "leadScore": "={{ $json.lead_score }}",
+          "assignedUser": "={{ $env.ESPO_DEFAULT_USER }}"
+        },
+        "options": {}
+      },
+      "id": "5",
+      "name": "Create Lead in EspoCRM",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [1050, 300]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "6",
+      "name": "Error Handler",
+      "type": "n8n-nodes-base.errorTrigger",
+      "position": [850, 500]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Log error for debugging\nconsole.error('Error processing lead:', $json.error);\nconsole.error('Original data:', $json.originalData);\n\n// Return formatted error data\nreturn {\n  error: $json.error.message,\n  timestamp: new Date().toISOString(),\n  original_data: $json.originalData,\n  workflow: 'WordPress Lead Processing'\n};"
+      },
+      "id": "7",
+      "name": "Format Error",
+      "type": "n8n-nodes-base.code",
+      "position": [1050, 500]
+    }
+  ],
+  "connections": {
+    "Webhook (WordPress)": {
+      "main": [
+        [
+          {
+            "node": "Validate Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Email": {
+      "main": [
+        [
+          {
+            "node": "Validate Phone",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error Handler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Phone": {
+      "main": [
+        [
+          {
+            "node": "Enrich Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error Handler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrich Data": {
+      "main": [
+        [
+          {
+            "node": "Create Lead in EspoCRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Handler": {
+      "main": [
+        [
+          {
+            "node": "Format Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
